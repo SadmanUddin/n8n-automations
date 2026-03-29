@@ -1,0 +1,529 @@
+{
+  "name": "WhatsApp Auto Reply",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "whatsapp-auto-reply",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "name": "Webhook",
+      "position": [
+        -1024,
+        160
+      ],
+      "id": "950a2797-b886-45aa-9a5e-f8aaf9be1efd",
+      "webhookId": "7f1b3a85-da17-422b-a9e2-3f255cc22a6d"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "name": "event_type",
+              "value": "={{$json.body.event_type}}",
+              "type": "string"
+            },
+            {
+              "name": "contact_id",
+              "value": "={{$json.body.contact_id}}",
+              "type": "string"
+            },
+            {
+              "name": "message_text",
+              "value": "={{$json.body.message_text}}",
+              "type": "string"
+            },
+            {
+              "name": "received_at",
+              "value": "={{$json.body.received_at || $now}}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "name": "Normalize Input",
+      "position": [
+        -832,
+        224
+      ],
+      "id": "306ccf24-89ee-4003-9dfd-ee8ef0fb481d"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "leftValue": "={{$json.event_type}}",
+              "rightValue": "incoming_message",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "name": "Is Incoming Message?",
+      "position": [
+        -624,
+        256
+      ],
+      "id": "6fd3ed56-c75f-4fee-beea-174ed3a19b66"
+    },
+    {
+      "parameters": {
+        "amount": 1,
+        "unit": "minutes"
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "name": "Wait 1 Minute",
+      "position": [
+        -144,
+        80
+      ],
+      "id": "8ec0da8f-fffe-4e2f-a534-b0241f216f93",
+      "webhookId": "e52d8989-118c-4a07-ae3a-956d8adb7055"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "name": "send_reply",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "name": "contact_id",
+              "value": "={{$json.contact_id}}",
+              "type": "string"
+            },
+            {
+              "name": "reply_text",
+              "value": "Hey, this is Sadman’s personal AI agent. I waited for 1 minute and it looks like Sadman is currently offline or busy. He’ll reply to you as soon as he’s available.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "name": "Build Auto Reply",
+      "position": [
+        256,
+        272
+      ],
+      "id": "17a0c6df-eadc-4815-aa3c-8ad8dbd618eb"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "name": "send_reply",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "name": "contact_id",
+              "value": "={{$json.contact_id}}",
+              "type": "string"
+            },
+            {
+              "name": "reason",
+              "value": "manual reply received",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "name": "Manual Reply Ack",
+      "position": [
+        -208,
+        416
+      ],
+      "id": "1b30dc3d-5de1-41db-9626-83f776c2be87"
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1lB3jW0_52k6mS1IRTLGGbuBPJMBqyYVXXG3irCwL4Ps",
+          "mode": "list",
+          "cachedResultName": "whatsapp configures",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1lB3jW0_52k6mS1IRTLGGbuBPJMBqyYVXXG3irCwL4Ps/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1lB3jW0_52k6mS1IRTLGGbuBPJMBqyYVXXG3irCwL4Ps/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "contact_id": "={{$json.contact_id}}",
+            "status": "pending",
+            "updated_at": "={{$now}}",
+            "last_message": "={{$json.message_text}}"
+          },
+          "matchingColumns": [
+            "contact_id"
+          ],
+          "schema": [
+            {
+              "id": "contact_id",
+              "displayName": "contact_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "updated_at",
+              "displayName": "updated_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "last_message",
+              "displayName": "last_message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -320,
+        176
+      ],
+      "id": "9f43be28-9dbe-4b12-8b7b-abd134d7d5b4",
+      "name": "Append or update row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "Go8NNbGdjQ8Wyrwm",
+          "name": "Google Sheets OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1lB3jW0_52k6mS1IRTLGGbuBPJMBqyYVXXG3irCwL4Ps",
+          "mode": "list",
+          "cachedResultName": "whatsapp configures",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1lB3jW0_52k6mS1IRTLGGbuBPJMBqyYVXXG3irCwL4Ps/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1lB3jW0_52k6mS1IRTLGGbuBPJMBqyYVXXG3irCwL4Ps/edit#gid=0"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "contact_id",
+              "lookupValue": "={{$json.contact_id}}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        64,
+        48
+      ],
+      "id": "b87985f8-2d48-4f1e-83d0-8ed549b3acbc",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "Go8NNbGdjQ8Wyrwm",
+          "name": "Google Sheets OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "cb97a605-fa5e-4c2d-975d-4667c6322340",
+              "leftValue": "={{$json.status}}",
+              "rightValue": "pending",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -32,
+        320
+      ],
+      "id": "d95930d3-9c65-4780-90db-00758a852fda",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1lB3jW0_52k6mS1IRTLGGbuBPJMBqyYVXXG3irCwL4Ps",
+          "mode": "list",
+          "cachedResultName": "whatsapp configures",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1lB3jW0_52k6mS1IRTLGGbuBPJMBqyYVXXG3irCwL4Ps/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1lB3jW0_52k6mS1IRTLGGbuBPJMBqyYVXXG3irCwL4Ps/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "contact_id": "={{$json.contact_id}}",
+            "status": "manual_reply",
+            "updated_at": "{{$now}}",
+            "last_message": "manual reply"
+          },
+          "matchingColumns": [
+            "contact_id"
+          ],
+          "schema": [
+            {
+              "id": "contact_id",
+              "displayName": "contact_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "updated_at",
+              "displayName": "updated_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "last_message",
+              "displayName": "last_message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -432,
+        384
+      ],
+      "id": "654c034b-2dd0-4455-81c3-f31a361f65b4",
+      "name": "Append or update row in sheet1",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "Go8NNbGdjQ8Wyrwm",
+          "name": "Google Sheets OAuth2 API"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Normalize Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Input": {
+      "main": [
+        [
+          {
+            "node": "Is Incoming Message?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Incoming Message?": {
+      "main": [
+        [
+          {
+            "node": "Append or update row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Append or update row in sheet1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 1 Minute": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append or update row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Wait 1 Minute",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Build Auto Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append or update row in sheet1": {
+      "main": [
+        [
+          {
+            "node": "Manual Reply Ack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "44a5c81f-0f71-4bbf-80e5-c7839f411932",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "50d15f52d3268b958396b2fb317dd5a2aba49393db45825ffdf807f761604bb9"
+  },
+  "id": "puIhTWnE9Dm7FnEP",
+  "tags": []
+}

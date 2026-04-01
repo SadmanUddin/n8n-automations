@@ -1,0 +1,288 @@
+{
+  "name": "Restaurant Inventory Alert",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 9 * * *"
+            }
+          ]
+        }
+      },
+      "id": "ae8f2611-71eb-4fb3-9cf8-90733f401954",
+      "name": "Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -848,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1S1Phiv2gtRsM1u5CC_xPrgxG9bljcJdpAEQWGwLC6HY",
+          "mode": "list",
+          "cachedResultName": "Inventory_n8n",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1S1Phiv2gtRsM1u5CC_xPrgxG9bljcJdpAEQWGwLC6HY/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1S1Phiv2gtRsM1u5CC_xPrgxG9bljcJdpAEQWGwLC6HY/edit#gid=0"
+        },
+        "options": {}
+      },
+      "id": "d9917508-c505-4569-8dd9-bd91d1878d64",
+      "name": "Get Inventory Rows",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -624,
+        256
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "Go8NNbGdjQ8Wyrwm",
+          "name": "Google Sheets OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all();\nconst today = new Date();\nconst expiringSoonDays = 3;\n\nconst lowStock = [];\nconst expiringSoon = [];\nconst healthy = [];\n\nfor (const row of rows) {\n  const item = row.json;\n\n  const currentStock = Number(item.current_stock || 0);\n  const minimumStock = Number(item.minimum_stock || 0);\n  const reorderQuantity = Number(item.reorder_quantity || 0);\n  const expiryDate = item.expiry_date ? new Date(item.expiry_date) : null;\n\n  const output = {\n    item_name: item.item_name || '',\n    current_stock: currentStock,\n    minimum_stock: minimumStock,\n    reorder_quantity: reorderQuantity,\n    unit: item.unit || '',\n    expiry_date: item.expiry_date || '',\n    supplier: item.supplier || '',\n    last_updated: item.last_updated || ''\n  };\n\n  if (currentStock < minimumStock) {\n    lowStock.push(output);\n  }\n\n  if (expiryDate) {\n    const diffMs = expiryDate - today;\n    const diffDays = diffMs / (1000 * 60 * 60 * 24);\n\n    if (diffDays >= 0 && diffDays <= expiringSoonDays) {\n      expiringSoon.push(output);\n    }\n  }\n\n  if (currentStock >= minimumStock) {\n    healthy.push(output);\n  }\n}\n\nreturn [\n  {\n    json: {\n      lowStock,\n      expiringSoon,\n      healthyCount: healthy.length,\n      lowStockCount: lowStock.length,\n      expiringSoonCount: expiringSoon.length\n    }\n  }\n];"
+      },
+      "id": "757a0447-6131-4fdc-9304-0bd4055aff4c",
+      "name": "Check Inventory",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -368,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-1",
+              "leftValue": "={{$json.lowStockCount + $json.expiringSoonCount}}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "04eb7df7-2fb6-4393-88f9-c27909ad5dba",
+      "name": "Any Issues?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -128,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "alert-text",
+              "name": "alert_text",
+              "type": "string",
+              "value": "={{(() => {\n  let text = \"Restaurant Inventory Alert\\n\\n\";\n\n  if ($json.lowStockCount > 0) {\n    text += \"Low Stock Items:\\n\";\n    for (const item of $json.lowStock) {\n      text += `- ${item.item_name}: ${item.current_stock} ${item.unit} left (min: ${item.minimum_stock}, reorder: ${item.reorder_quantity})\\n`;\n    }\n    text += \"\\n\";\n  }\n\n  if ($json.expiringSoonCount > 0) {\n    text += \"Expiring Soon:\\n\";\n    for (const item of $json.expiringSoon) {\n      text += `- ${item.item_name}: expires on ${item.expiry_date}\\n`;\n    }\n    text += \"\\n\";\n  }\n\n  text += `Summary:\\n- Low stock count: ${$json.lowStockCount}\\n- Expiring soon count: ${$json.expiringSoonCount}`;\n  return text;\n})()}}"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "3f83017c-7dd3-4491-be17-4d0455610d6d",
+      "name": "Build Alert Message",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        112,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "no-issues",
+              "name": "message",
+              "type": "string",
+              "value": "No inventory issues found."
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "2233751f-d4aa-4168-baf7-efa37369d575",
+      "name": "No Issues",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        112,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0AQB2CKN06",
+          "mode": "list",
+          "cachedResultName": "inventory_alerts"
+        },
+        "text": "=🚨 Low Stock Alert\n\nItem: {{$json.item_name}}\nCurrent: {{$json.current_stock}} {{$json.unit}}\nMinimum: {{$json.minimum_stock}}\n\nReorder: {{$json.reorder_quantity}}\nSupplier: {{$json.supplier}}",
+        "otherOptions": {}
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.4,
+      "position": [
+        528,
+        288
+      ],
+      "id": "de5c4b38-aa9e-4dd0-8b51-f60c5ff03a71",
+      "name": "Send a message",
+      "webhookId": "05c6a54e-a4f4-4698-a837-1c0956e216f6",
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "vghadKNo3ihIF3HI",
+          "name": "Slack OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "lowStock",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        288,
+        192
+      ],
+      "id": "76543fd3-73f5-4117-8c11-e570a6844f8c",
+      "name": "Split Out"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get Inventory Rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Inventory Rows": {
+      "main": [
+        [
+          {
+            "node": "Check Inventory",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Inventory": {
+      "main": [
+        [
+          {
+            "node": "Any Issues?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Any Issues?": {
+      "main": [
+        [
+          {
+            "node": "Build Alert Message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No Issues",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Alert Message": {
+      "main": [
+        [
+          {
+            "node": "Split Out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message": {
+      "main": [
+        []
+      ]
+    },
+    "Split Out": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "8b348d2a-d3c6-4ba5-b808-659e8206a1db",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "50d15f52d3268b958396b2fb317dd5a2aba49393db45825ffdf807f761604bb9"
+  },
+  "id": "QfIb2nVc1CqXzmLu",
+  "tags": []
+}
